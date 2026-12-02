@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import type { Work } from '../../../../domain/entities/content'
 import { Go } from '../../../shared/Go'
+import { LoadingSkeleton } from '../../../shared/LoadingSkeleton'
 import { useStoredImage } from '../../../shared/media/useMediaViewModel'
 import { paginate } from '../../../shared/paginate'
 import { Pager } from '../../../shared/Pager'
@@ -49,7 +50,7 @@ export function ServerWritingList({ newTo }: { newTo: string }) {
   return <section className="server-writing" aria-label="집필 중인 작품" aria-busy={vm.loading}>
     <div className="sec-h"><h2>집필 중인 작품</h2><Go to={newTo} className="btn sm pri">+ 새 소설</Go></div>
     {vm.error ? <div className="server-writing-error"><p role="alert">{vm.error}</p><button type="button" className="btn sm" onClick={vm.reload}>다시 시도</button></div>
-      : vm.loading && !vm.works.length ? <p role="status">작품을 불러오고 있어요…</p>
+      : vm.loading && !vm.works.length ? <LoadingSkeleton label="작품을 불러오고 있어요…" />
       : !vm.works.length ? <p className="note2">아직 서버에 저장된 작품이 없어요. {import.meta.env.MODE === 'mockup' ? '아래 새 소설 등록은 현재 데모이며 서버 등록 연결은 준비 중이에요.' : '아래에서 새 소설을 시작해 보세요.'}</p>
       : <>
         <div className="libtabs" role="tablist" aria-label="작품 구분" onKeyDown={move}>{TABS.map(([key, label]) =>

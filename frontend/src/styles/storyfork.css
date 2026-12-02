@@ -21,7 +21,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--l:;--d:initial;color-scheme:dark}}
 /* 한국어는 단어 단위로 줄을 바꾸고(keep-all), 한 줄에 다 들어가지 않는 긴 단어·주소만 글자 단위로 끊는다(anywhere는 내용 최소 폭도 줄여 좁은 칸이 넘치지 않는다). */
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--ui);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
-button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:active{transform:scale(.97)}h1,h2,h3,h4,p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:enabled:active,.btn[href]:active,.tbtn[href]:active{transform:scale(.97)}h1,h2,h3,h4,p{margin:0}
 /* 자리표시 글자를 브라우저 기본색(라이트에서 2.35~3.78:1)에 맡기지 않는다. --sub는 표면·배경·옅은 면 어디서나 4.5:1 이상이다. */
 ::placeholder{color:var(--sub);opacity:1}
 /* 날짜·단축키·식별자는 좁은 칸에서도 중간에서 끊지 않는다(전역 anywhere의 예외: 전처럼 통째로 다음 줄로 넘긴다). */
@@ -276,12 +276,21 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:not-a
 .rowend{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .onb-steps{display:grid;gap:12px;margin:0;padding-left:1.4em;line-height:1.6}.onb-steps b{display:block}.onb-steps a{white-space:nowrap;font-weight:700}
 .onb-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}.onb-never{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--ink2);cursor:pointer}.onb-foot .btn{margin-left:auto}
-.qk{width:min(620px,100%);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:24px;overflow:hidden;animation:up .3s var(--ease);align-self:start;margin-top:10vh}
+.qk{display:flex;flex-direction:column;width:min(620px,100%);max-height:calc(90vh - 32px);max-height:calc(90dvh - 32px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:24px;overflow:hidden;animation:up .3s var(--ease);align-self:start;margin-top:10vh}
 .qk input{width:100%;border:0;border-bottom:1px solid var(--line);padding:20px 22px;font-size:17px;outline:none;background:transparent}
 .qk input:focus-visible{box-shadow:inset 0 -2px 0 var(--pri)}
-.qk ul{list-style:none;margin:0;padding:8px;max-height:52vh;max-height:52dvh;overflow:auto;overscroll-behavior:contain}.qk li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border-radius:14px;cursor:pointer}.qk li.on,.qk li:hover{background:var(--muted-bg)}.qk li.on{outline:2px solid var(--pri);outline-offset:-2px}
-.qk li .th{width:40px;height:52px;border-radius:7px;overflow:hidden}.qk li .th svg{width:100%;height:100%;display:block}.qk li small{display:block;color:var(--sub);font-size:12.5px}.qk .ft{display:flex;gap:14px;padding:10px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--faint)}
-.qk .note{margin:0;padding:2px 20px 10px;font-size:12.5px;color:var(--sub)}
+.quick-input{position:relative;flex:none}
+.quick-input:has(.quick-clear) input{padding-inline-end:66px}
+.quick-clear{position:absolute;inset-inline-end:10px;top:50%;translate:0 -50%;width:44px;height:44px;padding:0;font-size:23px;line-height:1}
+.quick-recent{flex:none;padding:12px 20px;border-bottom:1px solid var(--line)}
+.quick-recent-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.quick-recent-head h2{font-size:14px}
+.quick-recent-items{display:flex;gap:6px;flex-wrap:wrap;max-height:min(140px,25dvh);overflow:auto;overscroll-behavior:contain;padding:2px}
+.quick-recent-items .btn{max-width:100%;height:auto;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:start}
+.quick-recent-head .btn{min-height:44px}
+.qk ul{min-height:0;list-style:none;margin:0;padding:8px;max-height:52vh;max-height:52dvh;overflow:auto;overscroll-behavior:contain}.qk li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border-radius:14px;cursor:pointer}.qk li.on,.qk li:hover{background:var(--muted-bg)}.qk li.on{outline:2px solid var(--pri);outline-offset:-2px}
+.qk li .th{width:40px;height:52px;border-radius:7px;overflow:hidden}.qk li .th svg{width:100%;height:100%;display:block}.qk li small{display:block;color:var(--sub);font-size:12.5px}.qk .ft{flex:none;display:flex;gap:14px;padding:10px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--faint)}
+.qk .note{flex:none;margin:0;padding:2px 20px 10px;font-size:12.5px;color:var(--sub)}
 /* 포크 */
 .fork{max-width:720px;margin:0 auto;padding:30px 24px 80px}.fork h1{font-family:var(--tfont);font-size:34px;letter-spacing:-.03em}.fork .lead{color:var(--tsub);margin:6px 0 28px}.newwork-page{max-width:920px}
 /* 포크 화면 맨 위 줄(뒤로 가기)은 아래 폼(.fork)과 같은 720px 열·24px 안쪽 여백에 맞춘다. 900px 이하에서 .wrap이 16px로 줄어도 폼과 어긋나지 않게 한다. */
@@ -533,7 +542,27 @@ button.avatar{border:0;cursor:pointer}
 /* 다크 모드 항목: 이름은 왼쪽, 켜짐·꺼짐 표시(em, 위 .who em과 같은 모양)는 오른쪽 끝이다. */
 .pop.acctm .acct-theme{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .meav{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--pri);color:var(--on-pri);font-weight:800}.meav.g{background:var(--muted-bg);color:var(--sub)}.meav.big{width:56px;height:56px;font-size:22px}
-.auth-form .inp{font-size:16px}.mewho>div{min-width:0;overflow-wrap:anywhere}
+.auth-form .inp{font-size:16px}
+.password-control{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.password-control .password-toggle{min-inline-size:4.25rem;padding-inline:12px}
+.empty-action{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.loading-skeleton{display:grid;gap:10px;padding-block:4px}
+.loading-skeleton-item{display:flex;align-items:center;gap:12px;border-radius:14px;padding:10px;background:var(--surface);border:1px solid var(--line)}
+.loading-skeleton-cover{flex:none;display:block;width:36px;aspect-ratio:3/4}
+.loading-skeleton-copy{display:grid;flex:1;gap:7px}
+.loading-skeleton-copy span{height:10px;width:75%;display:block}
+.loading-skeleton-copy span+span{width:45%}
+.loading-skeleton-cover,.loading-skeleton-copy span{border-radius:6px;background:var(--muted-bg)}
+.loading-skeleton-cards .loading-skeleton-item{display:grid;align-items:start;gap:10px}
+.loading-skeleton-cards .loading-skeleton-cover{width:100%;aspect-ratio:3/4}
+@media(prefers-reduced-motion:no-preference){
+  .loading-skeleton-cover,.loading-skeleton-copy span{animation:loading-skeleton-pulse 1.8s ease-in-out infinite alternate}
+}
+@keyframes loading-skeleton-pulse{to{opacity:.65}}
+@media(prefers-reduced-motion:reduce){
+  button:enabled:active,.btn[href]:active,.tbtn[href]:active{transform:none}
+  :is(.btn,.tbtn):is(button:enabled,a[href]):active{box-shadow:inset 0 0 0 1px currentColor}
+}.mewho>div{min-width:0;overflow-wrap:anywhere}
 .menav-links>a{min-height:44px;text-decoration:none}.mehead a{color:inherit;text-underline-offset:3px}.mec a.btn{white-space:normal;height:auto;min-height:44px;padding-top:8px;padding-bottom:8px;text-align:center}.device-list{list-style:none;margin:0;padding:0}.device-list .rp{overflow-wrap:anywhere}.device-details{margin-top:8px;color:var(--sub);font-size:13px}.device-details summary{cursor:pointer;min-height:44px;padding:10px 0}.device-details p{overflow-wrap:anywhere}
 .lg-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:14px;font-size:14px}.lg-links a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--sub);font-weight:500;text-decoration:underline;text-underline-offset:3px}.lg-links a:hover{color:var(--pri-ink)}
 .meg{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;align-items:start;margin-top:10px}.menav{position:sticky;top:84px;display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:22px;background:var(--surface);border:1px solid var(--line);min-width:0}.menav-summary{display:none}.menav-links{display:flex;flex-direction:column;gap:2px;min-width:0}.menav-links>:is(button,a){border:0;background:none;text-align:left;padding:10px 12px;border-radius:12px;font-weight:700;color:var(--ink2);font-size:14px}.menav-links>:is(button,a):hover{background:var(--muted-bg)}.menav-links>:is(button,a).on{background:var(--pri-soft);color:var(--pri-ink)}.mewho{display:flex;gap:10px;align-items:center;padding:4px 4px 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}.mewho b{display:block;font-size:14px}.mewho small{display:block;font-size:12px;color:var(--sub);word-break:break-all}

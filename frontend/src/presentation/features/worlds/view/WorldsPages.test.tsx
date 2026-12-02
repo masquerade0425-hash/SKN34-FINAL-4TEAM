@@ -792,6 +792,22 @@ it('장르 칩을 고르면 그 장르 코드로 모아 보기를 다시 읽고 
   expect(list.mock.calls.filter(([query]) => query?.genre !== undefined)).toHaveLength(1) // 추천 칩은 장르 쿼리를 보내지 않는다
 })
 
+it('빈 장르에서 전체 세계관 보기를 누르면 추천 칩을 선택하고 초점을 돌려준다', async () => {
+  vi.spyOn(useCase(), 'listPages').mockImplementation(async (query, onPage) => {
+    const page = serverPage(query?.genre ? [] : [server('a'), server('b', { genre: 'genre-14', genreName: 'SF' })])
+    onPage(page)
+    return page
+  })
+  await renderAt('/worlds')
+  fireEvent.click(await screen.findByRole('button', { name: '🛰 SF' }))
+  await screen.findByText('이 장르의 공개 세계관이 아직 없어요.')
+  fireEvent.click(screen.getByRole('button', { name: '전체 세계관 보기' }))
+  const recommended = screen.getByRole('button', { name: '추천' })
+  expect(recommended.getAttribute('aria-pressed')).toBe('true')
+  expect(document.activeElement).toBe(recommended)
+  await screen.findByRole('heading', { name: '세계관 모아 보기' })
+})
+
 it('장르 목록 조회가 실패하면 모아 보기 안에서만 실패를 알리고 지도·순위는 그대로이며 다시 시도하면 읽는다', async () => {
   const list = vi.spyOn(useCase(), 'listPages').mockImplementation(async (query, onPage) => {
     if (query?.genre) throw new Error('offline')

@@ -5,12 +5,13 @@ import { useAppSelector } from '../../../../app/store'
 import type { PublicWorld, PublicWorldLineage, PublicWorldSummary } from '../../../../domain/entities/publicWorld'
 import { coverSrc } from '../../../shared/cover'
 import { Go } from '../../../shared/Go'
+import { LoadingSkeleton } from '../../../shared/LoadingSkeleton'
 import { Flag } from '../../../shared/icons'
 import { useScreenId } from '../../../shared/screenIds'
 import { Footer, Gnb } from '../../../shared/shell/Gnb'
 import { useDocumentTitle } from '../../../shared/useDocumentTitle'
 import { CARD_COLORS } from '../../../shared/worldBoard'
-import { genreColor, genreKey } from '../../../shared/worldGenres'
+import { ALL_CHIP, genreColor, genreKey } from '../../../shared/worldGenres'
 import { useWorldDetailViewModel, useWorldsViewModel } from '../viewmodel/useWorldsViewModel'
 import { LINEAGE_COLORS, atlasFeatures, type AtlasNode, type WorldAtlas } from '../worldAtlas'
 import { DETAIL_TABS, bookPath, detailEndpoint, graphHighlight, type DetailGraph, type DetailNode, type DetailTab } from '../worldDetail'
@@ -125,7 +126,7 @@ type Listing = { worlds: readonly PublicWorldSummary[]; total: number; isLoading
  * 홈의 필터 결과와 같은 격자. 장르 칩이면 그 장르 쿼리를 따로 읽으므로 이 목록의 불러오는 중·실패(다시 시도)를 여기서 알린다.
  * 서버가 센 전체 수(`total`)가 불러온 수보다 크면 최근 공개 순 앞쪽만 보인다고 머리에 적는다.
  */
-function WorldGrid({ title, list }: { title: string; list: Listing }) {
+function WorldGrid({ title, list, onShowAll }: { title: string; list: Listing; onShowAll?: () => void }) {
   const shown = list.worlds.length
   return (
     <section className="sec">
@@ -134,10 +135,10 @@ function WorldGrid({ title, list }: { title: string; list: Listing }) {
         {!list.isLoading && !list.isError && <span className="muted small">{shown < list.total ? `최근 공개 ${shown}개 · 전체 ${list.total}개` : `${shown}개`}</span>}
       </div>
       {list.moreError && <LoadFailed what="세계관 목록" onRetry={list.retry} />}
-      {list.isLoading ? <WorldLoading what="세계관 목록" />
+      {list.isLoading ? <LoadingSkeleton label="세계관 목록을 불러오고 있어요." cards />
         : list.isError ? <LoadFailed what="세계관 목록" onRetry={list.retry} />
         : shown ? <div className="grid6">{list.worlds.map((w) => <WorldCard key={w.id} w={w} />)}</div>
-        : <p className="muted" role="status">이 장르의 공개 세계관이 아직 없어요.</p>}
+        : <div className="empty-action"><p className="muted" role="status">이 장르의 공개 세계관이 아직 없어요.</p>{onShowAll && <button type="button" className="btn sm" onClick={onShowAll}>전체 세계관 보기</button>}</div>}
     </section>
   )
 }
@@ -152,6 +153,8 @@ export function WorldsPage() {
   useScreenId('W02')
   useDocumentTitle('세계관')
   const vm = useWorldsViewModel()
+  const allGenres = useRef<HTMLButtonElement>(null)
+  const showAll = () => { vm.selectChip(ALL_CHIP); allGenres.current?.focus() }
   const member = useAppSelector((s) => !!s.session.role)
   return (
     <>
@@ -159,11 +162,11 @@ export function WorldsPage() {
       <main className="wrap worlds" id="main" tabIndex={-1}>
         <h1 className="sr-only">공개 세계관</h1>
         <div className="chips" role="group" aria-label="장르 필터">
-          {vm.chips.map((c) => <button type="button" key={c.genre} className={vm.chip === c.genre ? 'on' : ''} aria-pressed={vm.chip === c.genre} onClick={() => vm.selectChip(c.genre)}>{c.label}</button>)}
+          {vm.chips.map((c) => <button type="button" key={c.genre} ref={c.genre === ALL_CHIP ? allGenres : undefined} className={vm.chip === c.genre ? 'on' : ''} aria-pressed={vm.chip === c.genre} onClick={() => vm.selectChip(c.genre)}>{c.label}</button>)}
         </div>
         {vm.genresFailed && <LoadFailed what="장르 칩" onRetry={vm.retryGenres} />}
         {vm.demo && <DemoNotice />}
-        {vm.isLoading ? <WorldLoading what="공개 세계관" />
+        {vm.isLoading ? <LoadingSkeleton label="공개 세계관을 불러오고 있어요." cards />
           : vm.isError ? <LoadFailed what="공개 세계관" onRetry={vm.retry} />
           : !vm.atlas || vm.empty ? (
             <div className="worlds-state">
@@ -178,7 +181,7 @@ export function WorldsPage() {
                 <WorldAtlasSection atlas={vm.atlas} lit={vm.lit} total={vm.total} onOpen={vm.openAtlasNode} />
                 {vm.rankBasis && <LiveRank ranked={vm.liveRank} basis={vm.rankBasis} />}
               </div>
-              <WorldGrid title={vm.filtered ? vm.heading : '세계관 모아 보기'} list={vm.list} />
+              <WorldGrid title={vm.filtered ? vm.heading : '세계관 모아 보기'} list={vm.list} onShowAll={vm.filtered ? showAll : undefined} />
             </>
           )}
       </main>

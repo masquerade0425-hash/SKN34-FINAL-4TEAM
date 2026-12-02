@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 
 import { appContainer } from '../../../../app/appContainer'
 import { useAppDispatch, useAppSelector } from '../../../../app/store'
-import { EMAIL } from '../../../../domain/entities/account'
+import { checkLoginField } from '../../../../domain/entities/account'
 import { AccountRestricted, InvalidCredentials, LockUnavailable } from '../../../../domain/repositories/AuthRepository'
 import { useScreenId } from '../../../shared/screenIds'
 import { sessionActions } from '../../../shared/session/sessionSlice'
@@ -50,7 +50,7 @@ export function useLoginViewModel() {
   /** 요청을 보냈으면 true. 입력 오류나 진행 중이라 보내지 않았으면 false라서 화면은 쓰던 비밀번호를 지우지 않습니다. */
   const submit = (email: string, password: string) => {
     if (busy.current) return false
-    if (!EMAIL.test(email) || !password) { setError('이메일과 비밀번호를 확인해 주세요.'); setInvalid(true); return false }
+    if (checkLoginField('email', email) || checkLoginField('password', password)) { setError('이메일과 비밀번호를 확인해 주세요.'); setInvalid(true); return false }
     void send(email, password)
     return true
   }

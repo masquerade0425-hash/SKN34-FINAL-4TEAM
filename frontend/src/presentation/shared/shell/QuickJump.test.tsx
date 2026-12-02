@@ -10,7 +10,7 @@ import { createAppStore } from '../../../app/store'
 import type { PublicWorldCardHit, PublicWorldSummary } from '../../../domain/entities/publicWorld'
 import { QuickJump } from './QuickJump'
 
-afterEach(() => { cleanup(); vi.restoreAllMocks() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.removeItem('storyfork.quick-search.recent') })
 // 입력 지연(250ms)을 기다리는 단언이 느린 실행 환경에서도 버티도록 기본 대기(1초)를 늘린다.
 configure({ asyncUtilTimeout: 3000 })
 
@@ -69,6 +69,35 @@ it('한글 조합 중 Enter는 이동하지 않고 조합이 끝난 Enter만 이
   fireEvent.keyDown(input, { key: 'Enter' })
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByTestId('where').textContent).toBe('/work/guunmong')
+})
+
+it('검색 이동만 최근 항목으로 남기고 다시 입력하거나 모두 지울 수 있다', () => {
+  open()
+  const input = screen.getByRole('combobox')
+  typeInto('저장하지 않을 입력')
+  fireEvent.click(screen.getByRole('button', { name: '검색어 지우기' }))
+  expect((input as HTMLInputElement).value).toBe('')
+  expect(document.activeElement).toBe(input)
+  expect(localStorage.getItem('storyfork.quick-search.recent')).toBeNull()
+
+  typeInto(' 구운몽 ')
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(screen.getByTestId('where').textContent).toBe('/search?q=' + encodeURIComponent('구운몽'))
+  cleanup()
+  open()
+
+  const recentTerm = screen.getByRole('button', { name: '구운몽' })
+  fireEvent.click(recentTerm)
+  const reopened = screen.getByRole<HTMLInputElement>('combobox')
+  expect(reopened.value).toBe('구운몽')
+  expect(document.activeElement).toBe(reopened)
+  expect(screen.queryByRole('heading', { name: '최근 검색어' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: '검색어 지우기' }))
+  fireEvent.click(screen.getByRole('button', { name: '최근 검색어 전체 지우기' }))
+  expect(screen.queryByRole('heading', { name: '최근 검색어' })).toBeNull()
+  expect(document.activeElement).toBe(reopened)
+  expect(localStorage.getItem('storyfork.quick-search.recent')).toBeNull()
 })
 
 // ── 세계관·설정 카드 검색 (#505) ──────────────────────────────────────────────

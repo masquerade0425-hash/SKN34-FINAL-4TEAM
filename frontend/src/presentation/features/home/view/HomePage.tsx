@@ -5,6 +5,7 @@ import { avatarOf, epsOf, type Work } from '../../../../domain/entities/work'
 import { Cov, CoverOf, Tags } from '../../../shared/art'
 import { ago, asOf, kfmt } from '../../../shared/format'
 import { Go } from '../../../shared/Go'
+import { LoadingSkeleton } from '../../../shared/LoadingSkeleton'
 import { Footer, Gnb } from '../../../shared/shell/Gnb'
 import { useDocumentTitle } from '../../../shared/useDocumentTitle'
 import { useHeroViewModel, useHomeCatalog, useHomeContinue, useHomeLine, useHomeSeen, useHomeViewModel } from '../viewmodel/useHomeViewModel'
@@ -177,12 +178,12 @@ export function HomePage() {
 
 function FilterSection({ chip, works, sources, loading, failed, retry }: { chip: string; works?: Work[]; sources?: Record<string, { title: string; episode: number }>; loading: boolean; failed: boolean; retry: () => void }) {
   if (failed) return <LineFailed message="소설을 불러오지 못했어요." retry={retry} />
-  if (loading || works === undefined) return <p role="status" className="muted small">소설을 찾고 있어요…</p>
+  if (loading || works === undefined) return <LoadingSkeleton label="소설을 찾고 있어요…" cards />
   return (
     <section className="sec">
       <div className="sec-h"><h2>{chip}</h2><span className="muted small">{works.length}편</span></div>
       <div className="grid6">
-        {works.length ? works.map((w) => <BookCard key={w.id} w={w} label={shortTitle(w)} sub={[w.author, w.genre].filter(Boolean).join(' · ')} source={sources?.[w.id]} />) : <p className="muted">아직 소설이 없어요.</p>}
+        {works.length ? works.map((w) => <BookCard key={w.id} w={w} label={shortTitle(w)} sub={[w.author, w.genre].filter(Boolean).join(' · ')} source={sources?.[w.id]} />) : <div className="empty-action"><p className="muted">아직 소설이 없어요.</p><Go to="/search?type=work" className="btn sm">전체 소설 둘러보기</Go></div>}
       </div>
     </section>
   )
@@ -214,7 +215,7 @@ function RecommendHome({ markSeen }: { markSeen: (id: string) => void }) {
         )
       })()}
       {cont.isError && <LineFailed message="이어 읽기를 불러오지 못했어요." retry={cont.retry} />}
-      {(fork.data || fork.isError) && (
+      {(fork.isLoading || fork.data || fork.isError) && (
         <section className="sec" style={{ marginTop: 28 }}>
           <div className="sec-h"><h2>다르게 이어진 포크 소설</h2><span className="muted small">원작의 한 회차에서 포크됐어요</span><Go to="/rank?t=if" className="more">전체 보기 ›</Go></div>
           <div className="rings">
@@ -226,35 +227,39 @@ function RecommendHome({ markSeen }: { markSeen: (id: string) => void }) {
               </Go>
             ))}
           </div>
+          {fork.isLoading && <LoadingSkeleton label="포크 소설을 불러오고 있어요." />}
           {(fork.data?.failed || fork.isError) && <LineFailed message="포크 소설을 불러오지 못했어요." retry={fork.retry} />}
           {seen.isError && <LineFailed message="본 포크를 불러오지 못했어요." retry={seen.retry} />}
         </section>
       )}
       <div className="herow">
+        {catalog.isLoading && <LoadingSkeleton label="추천 소설을 불러오고 있어요." cards />}
         {catalog.data && !catalog.data.empty && <HomeHero works={catalog.data.originals} />}
-        {catalog.data?.empty && <p role="status" className="panel">아직 공개된 소설이 없어요.</p>}
+        {catalog.data?.empty && <div className="panel empty-action"><p role="status">아직 공개된 소설이 없어요.</p><Go to="/worlds" className="btn sm">세계관 둘러보기</Go></div>}
         {catalog.isError && !catalog.data && <LineFailed message="소설 목록을 불러오지 못했어요." retry={catalog.retry} />}
+        {top10.isLoading && <LoadingSkeleton label="실시간 인기 순위를 불러오고 있어요." />}
         {top10.data && <Top10 list={top10.data.items} parents={top10.data.parents} failed={top10.data.failed} retry={top10.retry} ranked={top10.data.ranked} computedAt={top10.data.failed ? null : top10.data.computedAt} />}
         {top10.isError && !top10.data && <LineFailed message="순위를 불러오지 못했어요." retry={top10.retry} />}
       </div>
       <section className="sec">
         <div className="tri">
-          <LineBlock line={rising.data} error={rising.isError && !rising.data} retry={rising.retry} title={(line) => line.ranked ? '24시간 인기 급상승' : '이야기의 시작, 원작 소설'} empty={(line) => line.ranked ? '최근 24시간 동안 조회가 늘어난 소설이 아직 없어요.' : '아직 공개된 원작이 없어요.'}>
+          <LineBlock loadingLabel="급상승 소설을 불러오고 있어요." line={rising.data} error={rising.isError && !rising.data} retry={rising.retry} title={(line) => line.ranked ? '24시간 인기 급상승' : '이야기의 시작, 원작 소설'} empty={(line) => line.ranked ? '최근 24시간 동안 조회가 늘어난 소설이 아직 없어요.' : '아직 공개된 원작이 없어요.'}>
             {(line) => line.items.map((w, i) => (
               <Go key={w.id} to={`/work/${w.id}`} className="rk"><span className={`n ${line.ranked && i < 3 ? 'top' : ''}`}>{line.ranked ? ['1st', '2nd', '3rd'][i] || i + 1 + 'th' : i + 1}</span><span className="th"><CoverOf w={w} /></span><b>{w.title}</b>{(line.ranked || w.statisticsSupported !== false) && <em>👁 {kfmt(w.views)}</em>}</Go>
             ))}
           </LineBlock>
-          <LineBlock line={fresh.data} error={fresh.isError && !fresh.data} retry={fresh.retry} failure="업데이트 소식을 불러오지 못했어요." title={(line) => line.server ? '방금 업데이트' : '함께 읽을 소설'} empty={() => '아직 업데이트된 소설이 없어요.'}>
+          <LineBlock loadingLabel="업데이트 소식을 불러오고 있어요." line={fresh.data} error={fresh.isError && !fresh.data} retry={fresh.retry} failure="업데이트 소식을 불러오지 못했어요." title={(line) => line.server ? '방금 업데이트' : '함께 읽을 소설'} empty={() => '아직 업데이트된 소설이 없어요.'}>
             {(line) => line.items.map((w) => (
               <Go key={w.id} to={`/work/${w.id}`} className="rk" style={{ gridTemplateColumns: '38px minmax(0,1fr) auto' }}><span className="th"><CoverOf w={w} /></span><b>{w.title}</b><em>{freshLabel(w, line.server)}</em></Go>
             ))}
           </LineBlock>
         </div>
       </section>
-      {(catalog.data || (catalog.isError && !catalog.data)) && (
+      {(catalog.isLoading || catalog.data || catalog.isError) && (
         <section className="sec">
           <div className="sec-h"><h2>오늘, 스토리포크의 발견</h2></div>
-          {catalog.isError && !catalog.data ? <LineFailed message="소설 목록을 불러오지 못했어요." retry={catalog.retry} /> : (
+          {catalog.isLoading ? <LoadingSkeleton label="오늘의 소설을 불러오고 있어요." cards />
+            : catalog.isError && !catalog.data ? <LineFailed message="소설 목록을 불러오지 못했어요." retry={catalog.retry} /> : (
             <div className="shelf">
               <button type="button" className="arr l" aria-label="이전" onClick={() => scrollShelf(-1)}><Chev d={LEFT} /></button>
               <div className="row" id="shelf" ref={shelf}>
@@ -269,7 +274,7 @@ function RecommendHome({ markSeen }: { markSeen: (id: string) => void }) {
         </section>
       )}
       <section className="sec">
-        <LineBlock line={weekly.data} error={weekly.isError && !weekly.data} retry={weekly.retry} failure="이번 주 인기 소설을 불러오지 못했어요." title={(line) => line.server ? '이번 주 인기 무료 소설' : '원작부터 읽어 보세요'} empty={(line) => line.server ? '이번 주에 좋아요를 받은 소설이 아직 없어요.' : '아직 공개된 원작이 없어요.'} headingRow>
+        <LineBlock loadingLabel="이번 주 인기 소설을 불러오고 있어요." line={weekly.data} error={weekly.isError && !weekly.data} retry={weekly.retry} failure="이번 주 인기 소설을 불러오지 못했어요." title={(line) => line.server ? '이번 주 인기 무료 소설' : '원작부터 읽어 보세요'} empty={(line) => line.server ? '이번 주에 좋아요를 받은 소설이 아직 없어요.' : '아직 공개된 원작이 없어요.'} headingRow>
           {(line) => (
             <div className="wk">{line.items.map((w) => (
               <Go key={w.id} to={`/work/${w.id}`} className="wc prox">
@@ -289,8 +294,8 @@ function RecommendHome({ markSeen }: { markSeen: (id: string) => void }) {
 }
 
 type HomeLine = { items: Work[]; failed: boolean; server: boolean; ranked: boolean }
-function LineBlock<T extends HomeLine>({ line, error, retry, failure, title, empty, headingRow, children }: { line: T | undefined; error: boolean; retry: () => void; failure?: string; title: (line: T) => string; empty: (line: T) => string; headingRow?: boolean; children: (line: T) => ReactNode }) {
-  if (!line && !error) return null
+function LineBlock<T extends HomeLine>({ line, error, retry, failure, title, empty, headingRow, children, loadingLabel }: { line: T | undefined; error: boolean; retry: () => void; failure?: string; title: (line: T) => string; empty: (line: T) => string; headingRow?: boolean; children: (line: T) => ReactNode; loadingLabel: string }) {
+  if (!line && !error) return <LoadingSkeleton label={loadingLabel} />
   if (!line) return <div><LineFailed message={failure ?? '순위를 불러오지 못했어요.'} retry={retry} /></div>
   const head = headingRow ? <div className="sec-h"><h2>{title(line)}</h2></div> : <h2>{title(line)}</h2>
   return <div>{head}<RankState failed={line.failed} failure={failure} retry={retry} list={line.items} empty={empty(line)}>{children(line)}</RankState></div>

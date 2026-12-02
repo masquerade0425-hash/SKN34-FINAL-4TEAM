@@ -14,12 +14,31 @@ export function checkPassword(password: string) {
   return null
 }
 
+export type LoginField = 'email' | 'password'
+
+export function checkLoginField(field: LoginField, value: string) {
+  if (field === 'email') return EMAIL.test(value.trim()) ? null : '이메일 형식을 확인해 주세요'
+  return value ? null : '비밀번호를 입력해 주세요'
+}
+
+const signupFields = ['email', 'nick', 'p1', 'p2'] as const
+export type SignupField = typeof signupFields[number]
+type SignupFields = Record<SignupField, string>
+
+export function checkSignupField(field: SignupField, input: SignupFields): string | null {
+  switch (field) {
+    case 'email': return checkLoginField('email', input.email)
+    case 'nick': return input.nick.trim().length < 2 ? '닉네임은 2자 이상이에요' : null
+    case 'p1': return checkPassword(input.p1)
+    case 'p2': return !input.p2 ? '비밀번호를 다시 입력해 주세요' : input.p1 === input.p2 ? null : '비밀번호가 서로 달라요'
+  }
+}
+
 /** 가입 입력의 첫 오류와 수정할 필드를 반환합니다. */
-export function checkSignup(o: { email: string; nick: string; p1: string; p2: string }): { field: 'email' | 'nick' | 'p1' | 'p2'; message: string } | null {
-  if (!EMAIL.test(o.email.trim())) return { field: 'email', message: '이메일 형식을 확인해 주세요' }
-  if (o.nick.trim().length < 2) return { field: 'nick', message: '닉네임은 2자 이상이에요' }
-  const passwordError = checkPassword(o.p1)
-  if (passwordError) return { field: 'p1', message: passwordError }
-  if (o.p1 !== o.p2) return { field: 'p2', message: '비밀번호가 서로 달라요' }
+export function checkSignup(input: SignupFields) {
+  for (const field of signupFields) {
+    const message = checkSignupField(field, input)
+    if (message) return { field, message }
+  }
   return null
 }

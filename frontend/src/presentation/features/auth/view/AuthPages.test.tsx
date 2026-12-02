@@ -33,6 +33,42 @@ function submitSignup() {
   submit('가입 요청')
 }
 
+it('로그인은 칸을 떠날 때 오류를 표시하고 비밀번호 보기로 값을 지우거나 요청을 보내지 않는다', () => {
+  const fetch = respond(401)
+  vi.stubGlobal('fetch', fetch)
+  renderApp('/login')
+  enter('이메일', 'wrong-email')
+  fireEvent.blur(field('이메일'))
+  expect(field('이메일').getAttribute('aria-invalid')).toBe('true')
+  expect(field('이메일').getAttribute('aria-describedby')).toBe('login-email-error')
+  enter('이메일', 'reader@example.com')
+  expect(field('이메일').getAttribute('aria-invalid')).toBe('false')
+  enter('비밀번호', 'kept-password')
+  fireEvent.click(screen.getByRole('button', { name: '비밀번호 보기' }))
+  expect(field('비밀번호').type).toBe('text')
+  fireEvent.click(screen.getByRole('button', { name: '비밀번호 숨기기' }))
+  expect(field('비밀번호').type).toBe('password')
+  expect(field('비밀번호').value).toBe('kept-password')
+  expect(fetch.mock.calls.filter(([path]) => path.endsWith('/login'))).toHaveLength(0)
+})
+
+it('가입 필드 오류는 초점을 되돌리지 않고 비밀번호 확인을 고치면 사라진다', () => {
+  vi.stubGlobal('fetch', respond(401))
+  renderApp('/me/signup')
+  enter('비밀번호', 'signup-password')
+  enter('비밀번호 확인', 'different')
+  const submitButton = screen.getByRole('button', { name: '가입 요청' })
+  act(() => submitButton.focus())
+  fireEvent.blur(field('비밀번호 확인'))
+  expect(document.activeElement).toBe(submitButton)
+  expect(field('비밀번호 확인').getAttribute('aria-invalid')).toBe('true')
+  enter('비밀번호 확인', 'signup-password')
+  expect(field('비밀번호 확인').getAttribute('aria-invalid')).toBe('false')
+  fireEvent.click(screen.getByRole('button', { name: '비밀번호 확인 보기' }))
+  expect(field('비밀번호 확인').type).toBe('text')
+  expect(field('비밀번호').type).toBe('password')
+})
+
 describe('로그인 실패와 요청 중 (L01)', () => {
   it.each([
     [401, true],

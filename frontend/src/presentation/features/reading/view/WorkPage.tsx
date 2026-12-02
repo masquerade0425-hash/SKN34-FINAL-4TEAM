@@ -5,6 +5,7 @@ import { FORK_WORLD_REQUIRED, forkNeedsWorld, hiddenSourceEpisode, isPub } from 
 import { CoverOf } from '../../../shared/art'
 import { kfmt, qs } from '../../../shared/format'
 import { Go } from '../../../shared/Go'
+import { LoadingSkeleton } from '../../../shared/LoadingSkeleton'
 import { ContentLoadState } from '../../../shared/ContentLoadState'
 import { Branch, Bubble, Eye, Flag, Heart, Like, Share } from '../../../shared/icons'
 import { Footer, Gnb } from '../../../shared/shell/Gnb'
@@ -151,7 +152,7 @@ export function WorkPage() {
             </div>
           </section>
           <aside className="tcard forkbox">
-            {w.parent && catalogPending ? <p role="status">원작 정보를 불러오고 있어요…</p>
+            {w.parent && catalogPending ? <LoadingSkeleton label="원작 정보를 불러오고 있어요…" />
             : w.parent && vm.relationsFailed ? <p role="alert">원작 정보를 불러오지 못했어요. <button type="button" className="btn sm" onClick={vm.retryRelations}>다시 불러오기</button></p>
             : p ? (
               <><h2>원작 보기</h2><p>이 소설은 「{p.title}」 {w.forkAt}화를 기준으로 분기했어요.{w.canonical ? ' 그 뒤 이야기는 이 소설에서 따로 이어져요.' : ' 이후 바뀐 설정은 이 소설에만 저장돼요.'}</p><Go to={`/work/${p.id}`} className="tbtn">원작으로 가기</Go></>
@@ -160,7 +161,7 @@ export function WorkPage() {
             ) : !forkList ? (
               vm.forkGateFailed
                 ? <><h2>포크 정보</h2><p role="alert">포크 정보를 불러오지 못했어요.</p><button type="button" className="btn sm" onClick={vm.retryForks}>다시 불러오기</button></>
-                : <p role="status">포크 정보를 불러오고 있어요…</p>
+                : <LoadingSkeleton label="포크 정보를 불러오고 있어요…" />
             ) : forkList.length ? (
               <><h2>이 소설, 다르게 쓰고 싶다면</h2><p>{w.owner === '운영팀' ? '운영팀이' : '작가가'} <b style={{ color: 'var(--pri-ink)' }}>{w.forkAll || (w.forkEps ?? []).length === w.eps.length ? '전체 회차' : forkList.join('·') + '화'}</b>에서 포크를 허용했어요.<br />고른 회차까지의 세계관과 인물을 그대로 가져가요.</p>{noWorld
                 ? <><button type="button" className="tbtn pri" disabled aria-describedby="fork-world-note">✎ 포크하기</button><p id="fork-world-note" className="small muted">{FORK_WORLD_REQUIRED}</p></>
@@ -171,11 +172,11 @@ export function WorkPage() {
             {!w.parent && (
               <div className="ifs">
                 <div className="pop-h"><b>이 원작의 포크 소설</b></div>
-                {catalogPending ? <p role="status">포크 소설을 불러오고 있어요…</p>
+                {catalogPending ? <LoadingSkeleton label="포크 소설을 불러오고 있어요…" />
                 : vm.relationsFailed ? <p role="alert">포크 소설을 불러오지 못했어요. <button type="button" className="btn sm" onClick={vm.retryRelations}>다시 불러오기</button></p>
                 : topForks.length ? topForks.slice(0, 3).map((f, i) => (
                   <Go key={f.id} to={`/work/${f.id}`} className="ifl pk"><span className={`rkn${f.canonical ? '' : ` md md${i + 1}`}`}>{i + 1}</span><div><b>{f.title}</b><small>{f.forkAt}화에서 포크 · {f.author} · “{f.dir}”{f.statisticsSupported!==false && ` · ♥ ${kfmt(f.likes)}`}</small></div></Go>
-                )) : <p style={{ margin: '8px 0 0' }}>아직 포크된 전개가 없어요.</p>}
+                )) : <div className="empty-action"><p>아직 포크된 전개가 없어요.</p><Go to="/rank?t=if" className="btn sm">다른 포크 소설 보기</Go></div>}
                 {topForks.length > 0 && <Go to={`/ifs?w=${id}`} className="btn sm" style={{ width: '100%', marginTop: 8 }}>{topForks.length > 3 ? `전개 ${topForks.length}개 모두 보기 →` : '이 소설의 포크 소설 보기 →'}</Go>}
               </div>
             )}

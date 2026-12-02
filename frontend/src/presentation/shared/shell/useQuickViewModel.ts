@@ -3,6 +3,7 @@ import { matchPath, useLocation, useNavigate, useSearchParams } from 'react-rout
 
 import { appContainer } from '../../../app/appContainer'
 import { useAppSelector } from '../../../app/store'
+import { normalizeRecentSearches } from '../../../domain/entities/recentSearches'
 import type { Work } from '../../../domain/entities/work'
 import type { PublicWorldUseCase } from '../../../domain/usecases/PublicWorldUseCase'
 import type { ReadingUseCase } from '../../../domain/usecases/ReadingUseCase'
@@ -16,6 +17,22 @@ type QuickItem = { k: string; w?: Work; label: string; sub: string; go: string }
 /** 세계관·설정 카드 후보: 묶음마다 이만큼만 보이고, 입력이 이만큼(ms) 멈춘 뒤에 찾는다. */
 const WORLD_HITS = 3
 const TYPING_PAUSE = 250
+const RECENT_KEY = 'storyfork.quick-search.recent'
+
+function readRecentSearches(): string[] {
+  try {
+    return normalizeRecentSearches(JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'))
+  } catch {
+    return []
+  }
+}
+
+function writeRecentSearches(terms: string[]) {
+  try {
+    if (terms.length) localStorage.setItem(RECENT_KEY, JSON.stringify(terms))
+    else localStorage.removeItem(RECENT_KEY)
+  } catch { /* 저장소가 막혀도 현재 탭의 검색은 계속된다. */ }
+}
 /** ms 뒤에 끝나는 대기. signal이 취소되면(이미 취소됐어도) 기다리지 않고 거절한다: useAsyncData는 조회를 한 틱 늦게 시작해, 그 사이 입력이 또 바뀌면 이미 취소된 signal로 불린다. */
 const wait = (ms: number, signal: AbortSignal) => new Promise<void>((done, fail) => {
   if (signal.aborted) return fail(signal.reason)
@@ -32,6 +49,7 @@ export function useQuickViewModel(readingUseCase: ReadingUseCase = appContainer.
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
+  const [recent, setRecent] = useState(readRecentSearches)
   const [sel, setSel] = useState(0)
   const studioId = matchPath('/studio/:id', useLocation().pathname)?.params.id
   const ep = useSearchParams()[0].get('ep')
@@ -70,12 +88,24 @@ export function useQuickViewModel(readingUseCase: ReadingUseCase = appContainer.
     open,
     q,
     list,
+    recent: query ? [] : recent,
+    clearRecent: () => { setRecent([]); writeRecentSearches([]) },
     /** 세계관·설정 카드를 불러오지 못했다(한 묶음만 실패해도 true). 목록 뒤에 안내 한 줄을 보인다. */
     failed: !!near && (near.worlds === null || near.cards === null),
     sel: current,
     setQuery: (v: string) => { setQ(v); setSel(0) },
     move: (d: number) => setSel(Math.max(0, Math.min(current + d, list.length - 1))),
     close: () => setOpen(false),
-    go: (i: number) => { const item = list[i]; if (!item || !requestLeave()) return; setOpen(false); navigate(item.go) },
+    go: (i: number) => {
+      const item = list[i]
+      if (!item || !requestLeave()) return
+      if (query) {
+        const terms = normalizeRecentSearches([query, ...recent])
+        setRecent(terms)
+        writeRecentSearches(terms)
+      }
+      setOpen(false)
+      navigate(item.go)
+    },
   }
 }

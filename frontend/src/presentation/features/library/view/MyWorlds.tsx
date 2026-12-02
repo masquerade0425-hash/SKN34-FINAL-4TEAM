@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Go } from '../../../shared/Go'
+import { LoadingSkeleton } from '../../../shared/LoadingSkeleton'
 import { paginate } from '../../../shared/paginate'
 import { Pager } from '../../../shared/Pager'
 import { useMyWorldCover, useMyWorlds } from '../viewmodel/useMyWorlds'
@@ -20,7 +21,7 @@ export function MyWorlds() {
     <section className="server-writing" aria-label="내가 만드는 세계관" aria-busy={vm.loading}>
       <div className="sec-h"><h2>내가 만드는 세계관</h2><Go to="/worldstudio" className="btn sm pri">+ 새 세계관</Go></div>
       {vm.error ? <div className="server-writing-error"><p role="alert">세계관을 불러오지 못했어요.</p><button type="button" className="btn sm" onClick={vm.reload}>다시 시도</button></div>
-        : vm.loading ? <p role="status">세계관을 불러오고 있어요…</p>
+        : vm.loading && !vm.worlds.length ? <LoadingSkeleton label="세계관을 불러오고 있어요…" />
         : !vm.worlds.length ? <p className="note2">아직 만든 세계관이 없어요.</p>
         : <>
           <div className="list">{view.items.map(world => <article className="li rowlink" key={world.id}>

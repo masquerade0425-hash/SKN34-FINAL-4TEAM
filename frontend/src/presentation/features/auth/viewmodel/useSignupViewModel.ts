@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { appContainer } from '../../../../app/appContainer'
 import { useAppSelector } from '../../../../app/store'
-import { checkPassword, checkSignup, EMAIL } from '../../../../domain/entities/account'
+import { checkPassword, checkSignup, EMAIL, type SignupField } from '../../../../domain/entities/account'
 import { DuplicateEmail } from '../../../../domain/repositories/SignupRepository'
 
 export function useSignupViewModel() {
@@ -37,6 +37,9 @@ export function useSignupViewModel() {
   }
   return {
     pending, message, error, errors, submittedEmail,
+    clearFieldError: (field: SignupField) => {
+      if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }))
+    },
     signup: async (input: { email: string; nick: string; p1: string; p2: string }) => {
       if (busy.current || submittedEmail) return false
       const issue = checkSignup(input)
